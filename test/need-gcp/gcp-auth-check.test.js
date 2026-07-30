@@ -17,7 +17,23 @@ limitations under the License.
 import assert from 'node:assert/strict';
 import { describe, it, mock, beforeEach, afterEach } from 'node:test';
 import { GoogleAuth } from 'google-auth-library';
-import { ensureGCPCredentials } from '../../lib/cloud-api/auth.js';
+import {
+  createGCPCredentialsChecker,
+  ensureGCPCredentials,
+} from '../../lib/cloud-api/auth.js';
+
+describe('createGCPCredentialsChecker', () => {
+  it('should retry failures and cache success', async () => {
+    const results = [false, true];
+    const checkCredentials = mock.fn(async () => results.shift());
+    const credentialsAvailable = createGCPCredentialsChecker(checkCredentials);
+
+    assert.strictEqual(await credentialsAvailable(), false);
+    assert.strictEqual(await credentialsAvailable(), true);
+    assert.strictEqual(await credentialsAvailable(), true);
+    assert.strictEqual(checkCredentials.mock.callCount(), 2);
+  });
+});
 
 describe('ensureGCPCredentials', () => {
   let originalConsoleLog;

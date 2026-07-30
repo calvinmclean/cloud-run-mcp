@@ -36,17 +36,24 @@ function createProgressCallback(sendNotification) {
 }
 
 function gcpTool(gcpCredentialsAvailable, fn) {
-  if (!gcpCredentialsAvailable) {
-    return () => ({
-      content: [
-        {
-          type: 'text',
-          text: 'GCP credentials are not available. Please configure your environment.',
-        },
-      ],
-    });
-  }
-  return fn;
+  return async (...args) => {
+    const credentialsAvailable =
+      typeof gcpCredentialsAvailable === 'function'
+        ? await gcpCredentialsAvailable()
+        : gcpCredentialsAvailable;
+
+    if (!credentialsAvailable) {
+      return {
+        content: [
+          {
+            type: 'text',
+            text: 'GCP credentials are not available. Please configure your environment.',
+          },
+        ],
+      };
+    }
+    return fn(...args);
+  };
 }
 
 // Tool to list GCP projects

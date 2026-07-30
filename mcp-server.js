@@ -27,11 +27,15 @@ import { registerTools, registerToolsRemote } from './tools/tools.js';
 import { SetLevelRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { registerPrompts } from './prompts.js';
 import { checkGCP } from './lib/cloud-api/metadata.js';
-import { ensureGCPCredentials } from './lib/cloud-api/auth.js';
+import {
+  createGCPCredentialsChecker,
+  ensureGCPCredentials,
+} from './lib/cloud-api/auth.js';
 import 'dotenv/config';
 
 const gcpInfo = await checkGCP();
-let gcpCredentialsAvailable = false;
+const gcpCredentialsAvailable =
+  createGCPCredentialsChecker(ensureGCPCredentials);
 
 /**
  * Ensure that console.log and console.error are compatible with stdio.
@@ -116,7 +120,7 @@ async function getServer() {
 
 // stdio
 if (shouldStartStdio()) {
-  gcpCredentialsAvailable = await ensureGCPCredentials();
+  await gcpCredentialsAvailable();
   const stdioTransport = new StdioServerTransport();
   const server = await getServer();
   await server.connect(stdioTransport);
@@ -124,7 +128,7 @@ if (shouldStartStdio()) {
 } else {
   // non-stdio mode
   console.log('Stdio transport mode is turned off.');
-  gcpCredentialsAvailable = await ensureGCPCredentials();
+  await gcpCredentialsAvailable();
   const app = express();
   app.use(express.json());
 

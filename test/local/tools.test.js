@@ -63,6 +63,52 @@ describe('registerTools', () => {
         ],
       });
     });
+
+    it('should retry a failed credential check on the next invocation', async () => {
+      const server = {
+        registerTool: mock.fn(),
+      };
+      const listProjects = mock.fn(async () => [{ id: 'project1' }]);
+      const credentialCheckResults = [false, true];
+      const gcpCredentialsAvailable = mock.fn(async () =>
+        credentialCheckResults.shift()
+      );
+
+      const { registerTools } = await esmock(
+        '../../tools/tools.js',
+        {},
+        {
+          '../../lib/cloud-api/projects.js': {
+            listProjects,
+          },
+        }
+      );
+
+      registerTools(server, { gcpCredentialsAvailable });
+
+      const handler = server.registerTool.mock.calls.find(
+        (call) => call.arguments[0] === 'list_projects'
+      ).arguments[2];
+
+      assert.deepStrictEqual(await handler({}), {
+        content: [
+          {
+            type: 'text',
+            text: 'GCP credentials are not available. Please configure your environment.',
+          },
+        ],
+      });
+      assert.deepStrictEqual(await handler({}), {
+        content: [
+          {
+            type: 'text',
+            text: 'Available GCP Projects:\n- project1',
+          },
+        ],
+      });
+      assert.strictEqual(gcpCredentialsAvailable.mock.callCount(), 2);
+      assert.strictEqual(listProjects.mock.callCount(), 1);
+    });
   });
 
   describe('create_project', () => {
